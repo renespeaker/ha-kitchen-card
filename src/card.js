@@ -18,7 +18,7 @@ import {
   startData,
 } from './logic.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 
@@ -371,10 +371,13 @@ class HaKitchenCard extends HTMLElement {
     return `<span class="pill ${cls}">${cls ? '<span class="dot"></span>' : ''}${PHASE_WORD[p]}</span>`;
   }
 
-  _toggleRow(id, name, icon, tone, sub) {
+  _toggleRow(id, name, icon, tone, sub, readOnly = false) {
     if (!id) return '';
     const on = this._on(id);
     const off = ['unavailable', 'unknown', null].includes(val(this._hass.states, id));
+    if (readOnly) {
+      return `<div class="it"><div class="ic ${on ? tone : ''}">${ic(icon)}</div><div><div class="n">${esc(name)}</div><div class="s">${esc(sub)}</div></div><div class="v" style="color:var(--${on ? tone : 'muted'})">${on ? 'an' : off ? '–' : 'aus'}</div></div>`;
+    }
     return `<div class="it"><div class="ic ${on ? tone : ''}">${ic(icon)}</div><div><div class="n">${esc(name)}</div><div class="s">${esc(sub !== undefined ? sub : `${on ? 'an' : 'aus'}${this._since(id) ? ` seit ${this._since(id)}` : ''}`)}</div></div>
       <button class="tg ${on ? `on ${tone}` : ''}" data-act="toggle" data-id="${id}" ${off ? 'disabled' : ''} aria-label="${esc(name)}"></button></div>`;
   }
@@ -499,7 +502,7 @@ class HaKitchenCard extends HTMLElement {
     const cap = on ? 'Kochfeld an' : `aus${this._since(r.state) ? ` · seit ${this._since(r.state)}` : ''}`;
     return `<div class="c">
       <h3>${esc(d.name)}<span class="r">${this._pill(on ? 'laeuft' : p === 'laeuft' ? 'laeuft' : p === 'offline' ? 'offline' : 'aus', 'heat')}</span></h3>
-      <div class="top">${this._toggleRow(r.power, 'Strom', 'power', 'heat')}</div>
+      <div class="top">${this._toggleRow(r.power, 'Strom', 'power', 'heat', `nur am Kochfeld schaltbar${this._since(r.power) ? ` · seit ${this._since(r.power)}` : ''}`, this._config.cooktop_power !== true)}</div>
       <div class="hob ${on ? 'on' : ''} ${air ? 'air' : ''}">
         <svg viewBox="0 14 376 190" preserveAspectRatio="xMidYMid meet">
           <rect class="z" x="30" y="26" width="96" height="78" rx="10"/><rect class="z" x="30" y="112" width="96" height="78" rx="10"/>

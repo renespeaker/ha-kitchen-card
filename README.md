@@ -24,6 +24,8 @@ Die Karte hat dasselbe Aussehen wie die anderen Wall-Panel-Karten (`ha-start2-ca
 
 Home Connect lässt Programme nur starten, wenn am Gerät **Fernstart** eingeschaltet ist. Die Karte liest das aus (`binary_sensor.*_fernstart`) und sagt Bescheid, wenn es aus ist. Pause, Stopp, Licht, Kindersicherung und Wecker gehen auch ohne.
 
+Das **Kochfeld** lässt sich über Home Connect nicht einschalten (Sicherheitssperre des Herstellers, Fehler „PowerState currently not available or writable“). Die Karte zeigt seinen Strom deshalb nur an. Wer es trotzdem probieren will: `cooktop_power: true`.
+
 ## Einbau über HACS
 
 1. HACS → Menü oben rechts → **Benutzerdefinierte Repositories**.
@@ -54,6 +56,7 @@ Das reicht meistens: Die Karte findet die Home-Connect-Geräte selbst und ordnet
 | `programs.oven` / `programs.dishwasher` | Liste der Programme für die Knöpfe (Name wie in Home Assistant oder Schlüssel), sonst die ersten sechs |
 | `alarm_presets` | Schnellwahl des Kochfeld-Weckers in Minuten, Standard `[1, 5, 10, 15]` |
 | `laundry_room` | Raum hinter Waschmaschine und Trockner, Standard „Bad“; `false` blendet ihn aus |
+| `cooktop_power` | `true` zeigt beim Kochfeld einen Schalter statt nur „an/aus“ (Standard: nur anzeigen) |
 | `height` | Höhe der Karte, Standard ganze Ansicht |
 
 ## Entwicklung
