@@ -16,9 +16,11 @@ import {
   stepFinish,
   alarmText,
   startData,
+  cleanOptions,
+  shortLabel,
 } from './logic.js';
 
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 
@@ -151,8 +153,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .fill svg.i{width:26px;height:26px;color:var(--good)}
 .fill .low svg.i{color:var(--warn)}
 /* Kochfeld */
-.hob{margin-top:12px;height:250px;border-radius:12px;background:var(--inner);position:relative;flex:none}
-.hob svg{position:absolute;inset:0;width:100%;height:214px}
+.hob{margin-top:12px;height:290px;border-radius:12px;background:var(--inner);position:relative;flex:none}
+.hob svg{position:absolute;inset:0;width:100%;height:250px}
 .hob .z{fill:none;stroke:var(--border);stroke-width:2.5}
 .hob.on .z{stroke:var(--heat);fill:color-mix(in srgb,var(--heat) 10%,transparent)}
 .hob .vent{fill:none;stroke:var(--border);stroke-width:2.5;stroke-dasharray:2 5}
@@ -185,7 +187,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .pop .x{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--muted)}
 .pop .progs{max-height:300px;overflow:auto;grid-template-columns:1fr 1fr 1fr}
 .pop .opts{display:flex;gap:8px;flex-wrap:wrap}
-.pop .opts .chip{flex:1;min-width:84px;justify-content:center}
+.pop .opts .chip{flex:1 1 auto;min-width:84px;justify-content:center;overflow:visible;padding:0 14px}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
 .pop .foot{display:flex;gap:8px;margin-top:22px}
 .pop .foot .btn:first-child{flex:none;width:160px}
 .pop .warnline{margin-top:14px;font-size:13px;color:var(--warn);font-weight:600}
@@ -342,7 +345,7 @@ class HaKitchenCard extends HTMLElement {
       const pick = want.map((w) => opts.find((o) => o === w || this._label(id, o).toLowerCase() === String(w).toLowerCase())).filter(Boolean);
       if (pick.length) return pick;
     }
-    return opts.slice(0, 6);
+    return opts.slice(0, kind === 'dishwasher' ? 8 : 6);
   }
 
   // ---------- Zeichnen ----------
@@ -451,8 +454,8 @@ class HaKitchenCard extends HTMLElement {
     const tempTxt = Number.isFinite(temp) ? `${Math.round(temp)} °C` : '–';
     const C = 465;
     const off = act && pr !== null ? C * (1 - pr / 100) : C;
-    const center = act && left !== null ? (left < 60 ? `${left}` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`) : act ? '…' : tempTxt.replace(' °C', '°');
-    const unit = act && left !== null ? (left < 60 ? 'Min. übrig' : 'Std. übrig') : act ? '' : 'Garraum';
+    const center = act && left !== null ? (left < 60 ? `${left}` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`) : act ? '…' : PHASE_WORD[p];
+    const unit = act && left !== null ? (left < 60 ? 'Min. übrig' : 'Std. übrig') : '';
     return `<div class="c">
       <h3>${esc(d.name)}<span class="r">${this._pill(p, 'heat')}</span></h3>
       <div class="top">${this._toggleRow(r.power, 'Strom', 'power', 'heat')}</div>
@@ -514,7 +517,7 @@ class HaKitchenCard extends HTMLElement {
     const on = p === 'laeuft' || p === 'pause';
     const vent = r.venting ? val(s, r.venting) : null;
     const air = vent && !/off$/.test(vent) && vent !== 'unavailable' && vent !== 'unknown';
-    const presets = this._config.alarm_presets || [1, 5, 10, 15];
+    const presets = this._config.alarm_presets || [1, 3, 5, 10, 15, 20, 30, 60];
     const sec = Number(val(s, r.alarm)) || 0;
     const cap = on ? 'Kochfeld an' : `aus${this._since(r.state) ? ` · seit ${this._since(r.state)}` : ''}`;
     return `<div class="c">
@@ -531,7 +534,7 @@ class HaKitchenCard extends HTMLElement {
       ${r.alarm ? `<h4>Wecker</h4>
       <div class="alarm"><div class="t num ${sec ? '' : 'idle'}">${alarmText(sec)}</div><div class="mu">${sec ? 'läuft' : 'nicht gestellt'}</div>
         <div class="step"><button data-act="alarm" data-id="${r.alarm}" data-d="-60">−</button><button data-act="alarm" data-id="${r.alarm}" data-d="60">+</button></div></div>
-      <div class="row" style="margin-top:10px">${presets.map((m) => `<button class="chip c" style="flex:1" data-act="alarmset" data-id="${r.alarm}" data-v="${m * 60}">${m} Min.</button>`).join('')}</div>` : ''}
+      <div class="presets">${presets.map((m) => `<button class="chip c" data-act="alarmset" data-id="${r.alarm}" data-v="${m * 60}">${m} Min.</button>`).join('')}</div>` : ''}
       <div class="list">
         ${this._toggleRow(r.child_lock, 'Kindersicherung', 'lock', 'good')}
         ${r.venting ? `<div class="it"><div class="ic ${air ? 'good' : ''}">${ic('air')}</div><div><div class="n">Dunstabzug</div><div class="s">Lüftung</div></div><div class="v" style="color:var(--${air ? 'good' : 'muted'})">${esc(this._label(r.venting) || 'aus')}</div></div>` : ''}
@@ -546,23 +549,26 @@ class HaKitchenCard extends HTMLElement {
     const act = isActive(p);
     const pr = progress(s, r);
     const fin = finishTime(s, r);
-    const prog = this._label(r.active_program) || this._label(r.selected_program) || (kind === 'dryer' ? this._label(r.drying_target) : '') || PHASE_WORD[p];
-    const det = kind === 'washer'
-      ? [this._label(r.temperature), this._label(r.spin), r.vario && val(s, r.vario) && !/off$/.test(val(s, r.vario)) ? `VarioPerfect ${this._label(r.vario)}` : ''].filter(Boolean).join(' · ')
-      : (r.drying_target && this._label(r.drying_target) !== prog ? `Trocknungsziel ${this._label(r.drying_target)}` : (r.drying_target ? 'Trocknungsziel' : ''));
+    const offline = p === 'offline';
+    const prog = offline ? 'Nicht verbunden' : this._label(r.active_program) || this._label(r.selected_program) || (kind === 'dryer' ? this._label(r.drying_target) : '') || PHASE_WORD[p];
+    const vario = this._label(r.vario);
+    const target = this._label(r.drying_target);
+    const det = offline ? 'Gerät einschalten, dann meldet es sich wieder'
+      : kind === 'washer'
+        ? [shortLabel(this._label(r.temperature)), shortLabel(this._label(r.spin)), vario && !/off$/.test(val(s, r.vario)) ? `VarioPerfect ${shortLabel(vario)}` : ''].filter(Boolean).join(' · ')
+        : (target && target !== prog ? `Trocknungsziel ${target}` : '');
     const time = act && fin ? `fertig <b class="num">${hhmm(fin)}</b>` : p === 'fertig' ? `fertig seit <b class="num">${this._since(r.state)}</b>` : '';
     const pills = [];
     if (p === 'fertig') pills.push(`<span class="pill warn">Wäsche rausnehmen</span>`);
-    for (const f of refills(kind, s, r)) pills.push(`<span class="pill ${f.low ? 'warn' : 'good'}">${esc(f.name)} ${f.low ? 'niedrig' : 'ok'}</span>`);
+    if (!offline) for (const f of refills(kind, s, r)) pills.push(`<span class="pill ${f.low ? 'warn' : 'good'}">${esc(f.name)} ${f.low ? 'niedrig' : 'ok'}</span>`);
     const door = val(s, r.door);
     if (door === 'open' || door === 'closed' || door === 'locked') pills.push(`<span class="pill ${door === 'open' ? 'bad' : 'good'}">Tür ${door === 'open' ? 'offen' : 'zu'}</span>`);
-    if (p === 'offline') pills.push('<span class="pill">nicht verbunden</span>');
     const tone = kind === 'washer' ? 'ink' : 'good';
     return `<div class="lw" data-act="pop" data-kind="${kind}">
       <h3>${esc(d.name)}${this._config.laundry_room === false ? '' : ` · ${esc(this._config.laundry_room || 'Bad')}`}<span class="r">${this._pill(p, tone === 'ink' ? 'ink' : 'good')}</span></h3>
       <div class="l1"><div class="pn">${esc(prog)}</div><div class="d">${esc(det)}</div><div class="t">${time}</div></div>
       <div class="bar ${kind === 'dryer' || p === 'fertig' ? 'good' : ''}"><i style="width:${act ? pr || 0 : p === 'fertig' ? 100 : 0}%"></i></div>
-      <div class="l3">${pills.join('')}<span class="go">Antippen: einstellen und starten ›</span></div>
+      <div class="l3">${pills.join('')}<span class="go">${offline ? 'Antippen: Programm vorbereiten ›' : 'Antippen: einstellen und starten ›'}</span></div>
     </div>`;
   }
 
@@ -587,9 +593,9 @@ class HaKitchenCard extends HTMLElement {
   }
 
   _optRow(title, id, key) {
-    const opts = ((st(this._hass.states, id) || {}).attributes || {}).options || [];
+    const opts = cleanOptions(((st(this._hass.states, id) || {}).attributes || {}).options);
     if (!id || !opts.length) return '';
-    return `<h4>${esc(title)}</h4><div class="opts">${opts.map((o) => `<button class="chip ${this._pop[key] === o ? 'on' : ''}" data-act="popset" data-key="${key}" data-opt="${esc(o)}">${esc(this._label(id, o))}</button>`).join('')}</div>`;
+    return `<h4>${esc(title)}</h4><div class="opts">${opts.map((o) => `<button class="chip ${this._pop[key] === o ? 'on' : ''}" data-act="popset" data-key="${key}" data-opt="${esc(o)}">${esc(shortLabel(this._label(id, o)))}</button>`).join('')}</div>`;
   }
 
   _renderPop() {
@@ -603,6 +609,7 @@ class HaKitchenCard extends HTMLElement {
     const progs = ((st(s, progId) || {}).attributes || {}).options || [];
     const ok = this._remoteOk(d);
     const busy = isActive(p);
+    const offline = p === 'offline';
     const status = busy ? `${PHASE_WORD[p]}` : `${PHASE_WORD[p]}${r.remote_start ? ` · Fernstart ${ok ? 'an' : 'aus'}` : ''}`;
     this._over.hidden = false;
     this._over.innerHTML = `<div class="c pop">
@@ -612,12 +619,12 @@ class HaKitchenCard extends HTMLElement {
       <h4>Fertig um</h4>
       <div class="alarm"><div class="step" style="margin:0"><button data-act="popfin" data-d="-1">−</button><span class="num" style="font-size:26px;min-width:120px">${pop.finish || 'sofort'}</span><button data-act="popfin" data-d="1">+</button></div>
         <div class="mu">${pop.finish ? 'Gerät startet so, dass es dann fertig ist' : 'so schnell wie möglich'}</div></div>
-      ${busy ? `<div class="warnline">Läuft gerade. Ein neues Programm geht erst, wenn dieses fertig oder gestoppt ist.</div>` : !ok ? `<div class="warnline">Fernstart ist aus: am Gerät „Fernstart“ einschalten, dann hier starten.</div>` : ''}
+      ${offline ? `<div class="warnline">${esc(d.name)} ist nicht verbunden. Am Gerät einschalten, dann kann es hier starten.</div>` : busy ? `<div class="warnline">Läuft gerade. Ein neues Programm geht erst, wenn dieses fertig oder gestoppt ist.</div>` : !ok ? `<div class="warnline">Fernstart ist aus: am Gerät „Fernstart“ einschalten, dann hier starten.</div>` : ''}
       <div class="foot"><button class="btn" data-act="popclose">Abbrechen</button>
         ${busy && r.pause && p === 'laeuft' ? `<button class="btn" data-act="press" data-id="${r.pause}">${ic('pause')}Pause</button>` : ''}
         ${busy && r.resume && p === 'pause' ? `<button class="btn dark" data-act="press" data-id="${r.resume}">${ic('play')}Weiter</button>` : ''}
         ${busy && r.stop ? `<button class="btn bad" data-act="press" data-id="${r.stop}" data-confirm="1">${ic('stop')}${this._armed && this._armed.id === r.stop && Date.now() < this._armed.until ? 'Wirklich stoppen?' : 'Stopp'}</button>` : ''}
-        ${busy ? '' : `<button class="btn dark" data-act="popstart" ${!ok || !pop.program ? 'disabled' : ''}>${ic('play')}Starten${pop.finish ? ` · fertig ${pop.finish}` : ''}</button>`}</div>
+        ${busy ? '' : `<button class="btn dark" data-act="popstart" ${offline || !ok || !pop.program ? 'disabled' : ''}>${ic('play')}Starten${pop.finish ? ` · fertig ${pop.finish}` : ''}</button>`}</div>
     </div>`;
   }
 

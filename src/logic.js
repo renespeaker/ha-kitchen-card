@@ -211,7 +211,7 @@ export function overview(devs, states, now) {
   for (const x of runs.slice(1)) sub.push(x.finish ? `${x.name} bis ${hhmm(x.finish)}` : `${x.name} ${PHASE_WORD[x.phase].toLowerCase()}`);
   if (lead) for (const x of done) sub.push(`${x.name} fertig`);
   const off = list.filter((x) => !isActive(x.phase) && x.phase !== 'fertig' && x.kind !== 'washer' && x.kind !== 'dryer');
-  if (off.length && off.length < list.length) sub.push(`${off.map((x) => x.name).join(', ')} aus`);
+  if (lead && off.length) sub.push(`${off.map((x) => x.name).join(', ')} aus`);
   if (lows.length) sub.push(`${lows.join(' und ')} nachfüllen`);
   const finishes = runs.filter((x) => x.finish).map((x) => ({ kind: x.kind, name: x.name, time: hhmm(x.finish) }));
   return { title, sub: sub.join(' · '), level, finishes, lows };
@@ -266,3 +266,12 @@ export function startData(kind, deviceId, choice, now) {
   if (sec) d.b_s_h_common_option_finish_in_relative = sec;
   return d;
 }
+
+/** Auswahl-Optionen fürs Fenster: US-Varianten (ul_…) weglassen, sie doppeln die europäischen. */
+export function cleanOptions(opts) {
+  const list = (opts || []).filter((o) => !/_ul_/.test(String(o)));
+  return list.length ? list : opts || [];
+}
+
+/** Anzeige kürzen: „40 °C Kleidung“ → „40 °C“. */
+export const shortLabel = (t) => String(t || '').replace(/\s*Kleidung$/i, '').replace(/ perfect$/i, '');

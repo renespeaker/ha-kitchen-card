@@ -81,3 +81,18 @@ test('Startdaten für Home Connect', () => {
   });
   assert.deepEqual(startData('dryer', 'tr', { program: 'p', drying_target: 'x', finish: null }, NOW), { device_id: 'tr', affects_to: 'active_program', program: 'p', laundry_care_dryer_option_drying_target: 'x' });
 });
+
+test('Optionen ohne US-Doppelungen und kurz', async () => {
+  const { cleanOptions, shortLabel } = await import('../src/logic.js');
+  const t = (x) => `laundry_care_washer_enum_type_temperature_${x}`;
+  assert.deepEqual(cleanOptions([t('cold'), t('g_c_20'), t('ul_cold'), t('ul_warm')]), [t('cold'), t('g_c_20')]);
+  assert.equal(shortLabel('40 °C Kleidung'), '40 °C');
+  assert.equal(shortLabel('Eco perfect'), 'Eco');
+});
+
+test('Kopfzeile ohne laufendes Gerät nennt nicht alles als aus', () => {
+  const states = { 'sensor.o': { state: 'inactive' }, 'sensor.s': { state: 'present' } };
+  const ov = overview({ oven: { name: 'Backofen', roles: { state: 'sensor.o' } }, dishwasher: { name: 'Geschirrspüler', roles: { state: 'sensor.o', salt: 'sensor.s' } } }, states, NOW);
+  assert.equal(ov.title, 'Alles aus');
+  assert.equal(ov.sub, 'Salz nachfüllen');
+});
