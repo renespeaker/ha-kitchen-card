@@ -15,12 +15,13 @@ import {
   humanize,
   stepFinish,
   alarmText,
+  alarmLeft,
   startData,
   cleanOptions,
   shortLabel,
 } from './logic.js';
 
-const VERSION = '0.1.2';
+const VERSION = '0.1.3';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 
@@ -165,6 +166,12 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .alarm{display:flex;align-items:center;gap:12px}
 .alarm .t{font-size:44px;font-weight:800;letter-spacing:-1px}
 .alarm .t.idle{color:var(--muted)}
+.alarmrow{margin-top:8px;border-top:none}
+.alarmrow .t{margin-left:auto;font-size:24px;font-weight:800}
+.alarmrow .t.idle{color:var(--muted)}
+.alarmrow .step{margin-left:12px}
+.presets.one{margin:2px 0 10px}
+.presets.one .chip{height:34px}
 
 /* Wäsche */
 .laundry{grid-column:1 / -1;flex-direction:row;gap:28px;padding:12px 20px}
@@ -224,6 +231,7 @@ class HaKitchenCard extends HTMLElement {
   connectedCallback() {
     if (this._hass && this._config && !this._root) this._build();
     this._timer = setInterval(() => this._queue(), 30000);
+    this._tick = setInterval(() => this._tickAlarms(), 1000);
     if (typeof ResizeObserver !== 'undefined' && this._root && !this._ro) {
       this._ro = new ResizeObserver(() => this._fit());
       this._ro.observe(this);
@@ -232,6 +240,7 @@ class HaKitchenCard extends HTMLElement {
 
   disconnectedCallback() {
     clearInterval(this._timer);
+    clearInterval(this._tick);
     if (this._ro) this._ro.disconnect();
     this._ro = null;
   }
@@ -410,14 +419,36 @@ class HaKitchenCard extends HTMLElement {
     return `<div class="it"><div class="ic ${tone}">${ic('door')}</div><div><div class="n">Tür</div><div class="s">seit ${this._since(id)}</div></div><div class="v" style="color:var(--${tone || 'muted'})">${word}</div></div>`;
   }
 
-  _alarmRow(id, name = 'Wecker') {
+  /** Wecker = Kurzzeitwecker am Gerät: zählt herunter und piept dort, wenn er abläuft. */
+  _alarmBlock(id, presets, compact = false) {
     if (!id) return '';
-    const sec = Number(val(this._hass.states, id)) || 0;
-    return `<div class="it"><div class="ic ${sec ? 'heat' : ''}">${ic('clock')}</div><div><div class="n">${esc(name)}</div><div class="s">${sec ? 'läuft' : 'aus'}</div></div>
-      <div class="step"><button data-act="alarm" data-id="${id}" data-d="-60">−</button><span class="num">${sec ? alarmText(sec) : '0 Min.'}</span><button data-act="alarm" data-id="${id}" data-d="60">+</button></div></div>`;
+    const left = alarmLeft(st(this._hass.states, id));
+    const btns = `${left ? `<button data-act="alarmset" data-id="${id}" data-v="0" title="Wecker aus">${ic('stop')}</button>` : ''}<button data-act="alarm" data-id="${id}" data-d="-60">−</button><button data-act="alarm" data-id="${id}" data-d="60">+</button>`;
+    const chips = presets.map((m) => `<button class="chip c" data-act="alarmset" data-id="${id}" data-v="${m * 60}">${m} Min.</button>`).join('');
+    if (compact) {
+      return `<div class="it alarmrow"><div class="ic ${left ? 'heat' : ''}">${ic('clock')}</div><div><div class="n">Wecker</div><div class="s" data-alarm-s="${id}">${left ? 'läuft' : 'nicht gestellt'}</div></div>
+        <div class="t num ${left ? '' : 'idle'}" data-alarm="${id}">${alarmText(left)}</div><div class="step">${btns}</div></div>
+      <div class="presets one">${chips}</div>`;
+    }
+    return `<h4>Wecker</h4>
+      <div class="alarm"><div class="t num ${left ? '' : 'idle'}" data-alarm="${id}">${alarmText(left)}</div><div class="mu" data-alarm-s="${id}">${left ? 'läuft' : 'nicht gestellt'}</div>
+        <div class="step">${btns}</div></div>
+      <div class="presets">${chips}</div>`;
   }
 
-  _chipList(kind, d, tone) {
+  _tickAlarms() {
+    if (!this._root || !this._hass) return;
+    this._root.querySelectorAll('[data-alarm]').forEach((el) => {
+      const id = el.dataset.alarm;
+      const left = alarmLeft(st(this._hass.states, id));
+      el.textContent = alarmText(left);
+      el.classList.toggle('idle', !left);
+      const sub = this._root.querySelector(`[data-alarm-s="${id}"]`);
+      if (sub) sub.textContent = left ? 'läuft' : 'nicht gestellt';
+    });
+  }
+
+  _chipList(kind, d, tone, note = true) {
     const id = d.roles.active_program;
     if (!id && !d.roles.selected_program) return '';
     const cur = val(this._hass.states, id);
@@ -426,7 +457,7 @@ class HaKitchenCard extends HTMLElement {
     const progs = this._programs(kind, d);
     if (!progs.length) return '';
     return `<h4>Programm wählen</h4><div class="chips">${progs.map((o) => `<button class="chip ${o === cur || (!cur && o === sel) ? `on ${tone}` : ''}" data-act="program" data-kind="${kind}" data-opt="${esc(o)}"><span>${esc(this._label(id || d.roles.selected_program, o))}</span></button>`).join('')}</div>
-      ${ok ? '' : `<div class="note">Starten vom Panel nur mit „Fernstart“ am ${esc(d.name)} freigegeben.</div>`}`;
+      ${ok || !note ? '' : `<div class="note">Starten vom Panel nur mit „Fernstart“ am ${esc(d.name)} freigegeben.</div>`}`;
   }
 
   _controls(d, p) {
@@ -473,12 +504,12 @@ class HaKitchenCard extends HTMLElement {
         </div>
       </div>
       ${this._controls(d, p)}
-      ${this._chipList('oven', d, 'heat')}
+      ${this._chipList('oven', d, 'heat', false)}
       <div class="list">
-        ${this._toggleRow(r.light, 'Innenlicht', 'bulb', 'heat')}
+        ${this._alarmBlock(r.alarm, this._config.oven_alarm_presets || [5, 10, 15, 30], true)}
         ${this._toggleRow(r.child_lock, 'Kindersicherung', 'lock', 'good')}
+        ${this._toggleRow(r.light, 'Innenlicht', 'bulb', 'heat')}
         ${this._doorRow(r.door)}
-        ${this._alarmRow(r.alarm)}
       </div></div>`;
   }
 
@@ -518,7 +549,6 @@ class HaKitchenCard extends HTMLElement {
     const vent = r.venting ? val(s, r.venting) : null;
     const air = vent && !/off$/.test(vent) && vent !== 'unavailable' && vent !== 'unknown';
     const presets = this._config.alarm_presets || [1, 3, 5, 10, 15, 20, 30, 60];
-    const sec = Number(val(s, r.alarm)) || 0;
     const cap = on ? 'Kochfeld an' : `aus${this._since(r.state) ? ` · seit ${this._since(r.state)}` : ''}`;
     return `<div class="c">
       <h3>${esc(d.name)}<span class="r">${this._pill(on ? 'laeuft' : p === 'laeuft' ? 'laeuft' : p === 'offline' ? 'offline' : 'aus', 'heat')}</span></h3>
@@ -531,10 +561,7 @@ class HaKitchenCard extends HTMLElement {
         </svg>
         <div class="cap">${esc(cap)}</div>
       </div>
-      ${r.alarm ? `<h4>Wecker</h4>
-      <div class="alarm"><div class="t num ${sec ? '' : 'idle'}">${alarmText(sec)}</div><div class="mu">${sec ? 'läuft' : 'nicht gestellt'}</div>
-        <div class="step"><button data-act="alarm" data-id="${r.alarm}" data-d="-60">−</button><button data-act="alarm" data-id="${r.alarm}" data-d="60">+</button></div></div>
-      <div class="presets">${presets.map((m) => `<button class="chip c" data-act="alarmset" data-id="${r.alarm}" data-v="${m * 60}">${m} Min.</button>`).join('')}</div>` : ''}
+      ${this._alarmBlock(r.alarm, presets)}
       <div class="list">
         ${this._toggleRow(r.child_lock, 'Kindersicherung', 'lock', 'good')}
         ${r.venting ? `<div class="it"><div class="ic ${air ? 'good' : ''}">${ic('air')}</div><div><div class="n">Dunstabzug</div><div class="s">Lüftung</div></div><div class="v" style="color:var(--${air ? 'good' : 'muted'})">${esc(this._label(r.venting) || 'aus')}</div></div>` : ''}
@@ -673,7 +700,7 @@ class HaKitchenCard extends HTMLElement {
       const target = d.roles.active_program || d.roles.selected_program;
       this._call('select', 'select_option', { entity_id: target, option: el.dataset.opt }, d.roles.active_program ? `${d.name}: ${this._label(target, el.dataset.opt)} gestartet` : null);
     } else if (a === 'alarm') {
-      const cur = Number(val(s, id)) || 0;
+      const cur = alarmLeft(st(s, id));
       const at = (st(s, id) || {}).attributes || {};
       const v = Math.max(Number(at.min) || 0, Math.min(Number(at.max) || 86400, cur + Number(el.dataset.d)));
       this._call('number', 'set_value', { entity_id: id, value: v });

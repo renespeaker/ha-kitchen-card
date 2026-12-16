@@ -13,7 +13,7 @@ Die Karte hat dasselbe Aussehen wie die anderen Wall-Panel-Karten (`ha-start2-ca
 ## Was die Karte zeigt
 
 - **Kopfzeile:** was gerade läuft („Backofen heizt · noch 18 Min.“), darunter die anderen Geräte und Nachfüll-Hinweise, rechts „Fertig um“ je laufendem Gerät.
-- **Backofen:** Ring mit Restzeit und Fortschritt, Programm, Garraumtemperatur, Pause / Weiter / Stopp (Stopp fragt einmal nach), Programmwahl, Innenlicht, Kindersicherung, Tür, Wecker.
+- **Backofen:** Ring mit Restzeit und Fortschritt, Programm, Garraumtemperatur, Pause / Weiter / Stopp (Stopp fragt einmal nach), Programmwahl, Wecker als Timer mit Schnellwahl (zählt sekundengenau runter, ■ stellt ihn ab), Kindersicherung, Innenlicht, Tür.
 - **Geschirrspüler:** Fortschritt in %, „fertig um“, Programmwahl, Salz und Klarspüler (gelb, wenn fast leer), Leiser, Tür.
 - **Kochfeld:** Grafik mit vier Zonen und Abzug in der Mitte (leuchtet, wenn das Kochfeld an ist), Wecker mit Schnellwahl, Kindersicherung, Dunstabzug (falls vorhanden), Status.
 - **Wäsche-Leiste:** Waschmaschine und Trockner mit Programm, Optionen, Fortschritt, „fertig um“ bzw. „fertig seit“, i-Dos und „Wäsche rausnehmen“.
@@ -54,7 +54,8 @@ Das reicht meistens: Die Karte findet die Home-Connect-Geräte selbst und ordnet
 | `theme` | `light` (Standard), `dark` oder `auto` (folgt Home Assistant) |
 | `devices.oven` / `dishwasher` / `cooktop` / `washer` / `dryer` | Gerätename oder device_id; `false` blendet ein Gerät aus. Auch `{ device: Backofen, entities: { door: sensor.x } }` für einzelne Entitäten |
 | `programs.oven` / `programs.dishwasher` | Liste der Programme für die Knöpfe (Name wie in Home Assistant oder Schlüssel), sonst die ersten sechs |
-| `alarm_presets` | Schnellwahl des Kochfeld-Weckers in Minuten, Standard `[1, 5, 10, 15]` |
+| `alarm_presets` | Schnellwahl des Kochfeld-Weckers in Minuten, Standard `[1, 3, 5, 10, 15, 20, 30, 60]` |
+| `oven_alarm_presets` | Schnellwahl des Backofen-Weckers in Minuten, Standard `[5, 10, 15, 30]` |
 | `laundry_room` | Raum hinter Waschmaschine und Trockner, Standard „Bad“; `false` blendet ihn aus |
 | `cooktop_power` | `true` zeigt beim Kochfeld einen Schalter statt nur „an/aus“ (Standard: nur anzeigen) |
 | `height` | Höhe der Karte, Standard ganze Ansicht |

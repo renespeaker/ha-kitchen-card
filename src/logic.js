@@ -253,6 +253,19 @@ export function alarmText(sec) {
   return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
 }
 
+/**
+ * Restzeit eines Weckers in Sekunden. Home Connect meldet den Wert nicht jede
+ * Sekunde neu, darum ab dem letzten Stand selbst herunterzählen.
+ */
+export function alarmLeft(stateObj, nowMs = Date.now()) {
+  if (!stateObj) return 0;
+  const v = Number(stateObj.state);
+  if (!Number.isFinite(v) || v <= 0) return 0;
+  const t = Date.parse(stateObj.last_updated || stateObj.last_changed || '');
+  if (!Number.isFinite(t)) return v;
+  return Math.max(0, Math.round(v - Math.max(0, nowMs - t) / 1000));
+}
+
 /** Daten für den Dienst home_connect.set_program_and_options beim Start aus dem Fenster. */
 export function startData(kind, deviceId, choice, now) {
   const d = { device_id: deviceId, affects_to: 'active_program', program: choice.program };
