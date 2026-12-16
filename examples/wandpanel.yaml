@@ -1,0 +1,19 @@
+# Beispiel: Küchen-Ansicht fürs Wall Panel (1280 × 1024) mit den Siemens-Geräten über Home Connect.
+# Ohne "devices" sucht die Karte die Geräte selbst; Namen nur eintragen, wenn etwas nicht erkannt wird.
+type: panel
+title: Küche
+path: kuche
+icon: hue:room-kitchen
+cards:
+  - type: custom:ha-kitchen-card
+    theme: auto
+    devices:
+      oven: Backofen
+      dishwasher: Geschirrspüler
+      cooktop: Kochfeld
+      washer: Waschmaschine
+      dryer: Trockner
+    programs:                 # welche Programme als Knöpfe erscheinen (je bis zu 6)
+      oven: [Heißluft, Ober-/Unterhitze, Umluft-Grill, Pizzastufe, Mikrowelle 600 W, Warmhalten]
+      dishwasher: [Eco 50 °C, Auto 45–65 °C, Intensiv 70 °C, Schnell 45 °C, Super 60 °C, Nacht]
+    laundry_room: Bad
