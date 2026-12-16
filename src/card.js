@@ -106,6 +106,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .tg.on{background:var(--good)}.tg.on::after{left:23px}
 .tg.on.heat{background:var(--heat)}
 .tg[disabled]{opacity:.45}
+.tg.wait{animation:wait 1s ease-in-out infinite}
+@keyframes wait{50%{opacity:.5}}
 .step{margin-left:auto;display:flex;align-items:center;gap:6px}
 .step button{width:36px;height:36px;border:1.5px solid var(--border);border-radius:9px;display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--text)}
 .step span{min-width:64px;text-align:center;font-size:16px;font-weight:700}
@@ -294,6 +296,19 @@ class HaKitchenCard extends HTMLElement {
     return val(this._hass.states, id) === 'on';
   }
 
+  /** Wartet ein Schalter noch auf die Rückmeldung des Geräts? */
+  _waiting(id) {
+    const p = this._pending && this._pending[id];
+    if (!p) return false;
+    if (Date.now() > p.until || this._on(id) === p.want) { delete this._pending[id]; return false; }
+    return true;
+  }
+
+  /** Angezeigter Zustand: der gewünschte, solange das Gerät noch nicht geantwortet hat. */
+  _shown(id) {
+    return this._waiting(id) ? this._pending[id].want : this._on(id);
+  }
+
   _toast(text, bad = false) {
     const t = this._toastEl;
     t.textContent = text;
@@ -373,13 +388,15 @@ class HaKitchenCard extends HTMLElement {
 
   _toggleRow(id, name, icon, tone, sub, readOnly = false) {
     if (!id) return '';
-    const on = this._on(id);
+    const on = readOnly ? this._on(id) : this._shown(id);
+    const wait = !readOnly && this._waiting(id);
+    if (wait) sub = on ? 'schaltet ein …' : 'schaltet aus …';
     const off = ['unavailable', 'unknown', null].includes(val(this._hass.states, id));
     if (readOnly) {
       return `<div class="it"><div class="ic ${on ? tone : ''}">${ic(icon)}</div><div><div class="n">${esc(name)}</div><div class="s">${esc(sub)}</div></div><div class="v" style="color:var(--${on ? tone : 'muted'})">${on ? 'an' : off ? '–' : 'aus'}</div></div>`;
     }
     return `<div class="it"><div class="ic ${on ? tone : ''}">${ic(icon)}</div><div><div class="n">${esc(name)}</div><div class="s">${esc(sub !== undefined ? sub : `${on ? 'an' : 'aus'}${this._since(id) ? ` seit ${this._since(id)}` : ''}`)}</div></div>
-      <button class="tg ${on ? `on ${tone}` : ''}" data-act="toggle" data-id="${id}" ${off ? 'disabled' : ''} aria-label="${esc(name)}"></button></div>`;
+      <button class="tg ${on ? `on ${tone}` : ''} ${wait ? 'wait' : ''}" data-act="toggle" data-id="${id}" ${off ? 'disabled' : ''} aria-label="${esc(name)}"></button></div>`;
   }
 
   _doorRow(id) {
@@ -626,7 +643,12 @@ class HaKitchenCard extends HTMLElement {
     const s = this._hass.states;
     if (a === 'toggle') {
       const dom = id.split('.')[0];
-      this._call(dom, this._on(id) ? 'turn_off' : 'turn_on', { entity_id: id });
+      const want = !this._shown(id);
+      // Home Connect antwortet über die Cloud oft erst nach einigen Sekunden: Schalter sofort umlegen und „schaltet …“ zeigen.
+      this._pending = { ...(this._pending || {}), [id]: { want, until: Date.now() + 20000 } };
+      this._queue();
+      setTimeout(() => this._queue(), 20100);
+      this._call(dom, want ? 'turn_on' : 'turn_off', { entity_id: id }).then((ok) => { if (!ok) { delete this._pending[id]; this._queue(); } });
     } else if (a === 'press') {
       if (el.dataset.confirm && !(this._armed && this._armed.id === id && Date.now() < this._armed.until)) {
         this._armed = { id, until: Date.now() + 4000 };
@@ -636,7 +658,7 @@ class HaKitchenCard extends HTMLElement {
         return;
       }
       this._armed = null;
-      this._call('button', 'press', { entity_id: id });
+      this._call('button', 'press', { entity_id: id }, 'Gesendet, das Gerät reagiert in ein paar Sekunden');
     } else if (a === 'program') {
       const d = this._devs[el.dataset.kind];
       if (!this._remoteOk(d)) { this._toast(`Fernstart am ${d.name} ist aus. Am Gerät einschalten, dann geht Starten vom Panel.`, true); return; }
