@@ -96,3 +96,15 @@ test('Kopfzeile ohne laufendes Gerät nennt nicht alles als aus', () => {
   assert.equal(ov.title, 'Alles aus');
   assert.equal(ov.sub, 'Salz nachfüllen');
 });
+
+test('Wecker zählt ab letzter Meldung selbst herunter', async () => {
+  const { alarmLeft } = await import('../src/logic.js');
+  const t0 = Date.parse('2026-12-16T22:00:00Z');
+  const o = { state: '600', last_updated: '2026-12-16T22:00:00Z' };
+  assert.equal(alarmLeft(o, t0), 600);
+  assert.equal(alarmLeft(o, t0 + 90_000), 510);
+  assert.equal(alarmLeft(o, t0 + 900_000), 0);
+  assert.equal(alarmLeft({ state: '0' }, t0), 0);
+  assert.equal(alarmLeft({ state: 'unavailable' }, t0), 0);
+  assert.equal(alarmLeft(null, t0), 0);
+});
