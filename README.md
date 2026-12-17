@@ -15,7 +15,7 @@ Die Karte hat dasselbe Aussehen wie die anderen Wall-Panel-Karten (`ha-start2-ca
 - **Kopfzeile:** was gerade läuft („Backofen heizt · noch 18 Min.“), darunter die anderen Geräte und Nachfüll-Hinweise, rechts „Fertig um“ je laufendem Gerät.
 - **Backofen:** Ring mit Restzeit und Fortschritt, Programm, Garraumtemperatur, Pause / Weiter / Stopp (Stopp fragt einmal nach), Programmwahl, Wecker als Timer mit Schnellwahl (zählt sekundengenau runter, ■ stellt ihn ab), Kindersicherung, Innenlicht, Tür.
 - **Geschirrspüler:** Fortschritt in %, „fertig um“, Programmwahl, Salz und Klarspüler (gelb, wenn fast leer), Leiser, Tür.
-- **Kochfeld:** Grafik mit vier Zonen und Abzug in der Mitte (leuchtet, wenn das Kochfeld an ist), Wecker mit Schnellwahl, Kindersicherung, Dunstabzug (falls vorhanden), Status.
+- **Kochfeld:** Grafik mit vier Zonen und Abzug in der Mitte (Rahmen leuchtet, wenn das Kochfeld an ist; welche Zone heizt, meldet Home Connect nicht), Wecker mit Schnellwahl, Kindersicherung, Dunstabzug (falls vorhanden), Status.
 - **Wäsche-Leiste:** Waschmaschine und Trockner mit Programm, Optionen, Fortschritt, „fertig um“ bzw. „fertig seit“, i-Dos und „Wäsche rausnehmen“.
 - **Fenster zum Starten:** Antippen der Wäsche-Leiste öffnet ein Fenster mit Programm, Temperatur, Schleudern, VarioPerfect bzw. Trocknungsziel und „Fertig um“. Start nutzt den Dienst `home_connect.set_program_and_options`. Läuft schon etwas, gibt es dort Pause und Stopp.
 - Ganz oben in jeder Gerätespalte der **Strom-Schalter**, alle auf einer Höhe.

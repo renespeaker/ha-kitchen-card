@@ -292,7 +292,7 @@ function cleanOptions(opts) {
 const shortLabel = (t) => String(t || '').replace(/\s*Kleidung$/i, '').replace(/ perfect$/i, '');
 
 
-const VERSION = '0.1.3';
+const VERSION = '0.1.4';
 const DESIGN_W = 1280;
 const DESIGN_H = 1024;
 
@@ -428,7 +428,9 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .hob{margin-top:12px;height:290px;border-radius:12px;background:var(--inner);position:relative;flex:none}
 .hob svg{position:absolute;inset:0;width:100%;height:250px}
 .hob .z{fill:none;stroke:var(--border);stroke-width:2.5}
-.hob.on .z{stroke:var(--heat);fill:color-mix(in srgb,var(--heat) 10%,transparent)}
+.hob.on{box-shadow:inset 0 0 0 2px var(--heat);background:color-mix(in srgb,var(--heat) 6%,var(--inner))}
+.hob.on .cap b{color:var(--heat)}
+.hob .cap small{display:block;font-size:11.5px;margin-top:2px}
 .hob .vent{fill:none;stroke:var(--border);stroke-width:2.5;stroke-dasharray:2 5}
 .hob .vl{stroke:var(--border);stroke-width:2;stroke-linecap:round}
 .hob.air .vl{stroke:var(--good)}
@@ -820,7 +822,8 @@ class HaKitchenCard extends HTMLElement {
     const vent = r.venting ? val(s, r.venting) : null;
     const air = vent && !/off$/.test(vent) && vent !== 'unavailable' && vent !== 'unknown';
     const presets = this._config.alarm_presets || [1, 3, 5, 10, 15, 20, 30, 60];
-    const cap = on ? 'Kochfeld an' : `aus${this._since(r.state) ? ` · seit ${this._since(r.state)}` : ''}`;
+    const since = this._since(r.state);
+    const cap = on ? `<b>an</b>${since ? ` seit ${since}` : ''}<small>welche Zone heizt, meldet das Kochfeld nicht</small>` : `aus${since ? ` · seit ${since}` : ''}`;
     return `<div class="c">
       <h3>${esc(d.name)}<span class="r">${this._pill(on ? 'laeuft' : p === 'laeuft' ? 'laeuft' : p === 'offline' ? 'offline' : 'aus', 'heat')}</span></h3>
       <div class="top">${this._toggleRow(r.power, 'Strom', 'power', 'heat', `nur am Kochfeld schaltbar${this._since(r.power) ? ` · seit ${this._since(r.power)}` : ''}`, this._config.cooktop_power !== true)}</div>
@@ -830,7 +833,7 @@ class HaKitchenCard extends HTMLElement {
           <rect class="z" x="250" y="26" width="96" height="78" rx="10"/><rect class="z" x="250" y="112" width="96" height="78" rx="10"/>
           ${r.venting || this._config.hob_vent !== false ? `<rect class="vent" x="156" y="26" width="64" height="164" rx="10"/><path class="vl" d="M172 60h32M172 76h32M172 92h32M172 108h32M172 124h32M172 140h32M172 156h32"/><text x="188" y="45" text-anchor="middle">Abzug</text>` : ''}
         </svg>
-        <div class="cap">${esc(cap)}</div>
+        <div class="cap">${cap}</div>
       </div>
       ${this._alarmBlock(r.alarm, presets)}
       <div class="list">
