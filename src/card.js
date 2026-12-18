@@ -735,7 +735,7 @@ if (!customElements.get('ha-kitchen-card')) {
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: 'ha-kitchen-card',
-    name: 'Küchenkarte fürs Wall Panel',
+    name: 'ha-kitchen-card',
     description: 'Backofen, Geschirrspüler, Kochfeld, Waschmaschine und Trockner (Home Connect) auf einer Seite.',
   });
   console.info(`%c ha-kitchen-card ${VERSION} `, 'background:#E07B39;color:#fff;border-radius:3px');
