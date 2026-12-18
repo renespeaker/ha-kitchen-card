@@ -1,4 +1,4 @@
-# ha-kitchen-card
+# KÃ¼chenkarte fÃ¼rs Wall Panel
 
 Eine Küchenseite für Home Assistant, gebaut für ein Wall Panel (1280 × 1024, quer). Eine einzige Karte füllt die ganze Ansicht und zeigt Backofen, Geschirrspüler und Kochfeld, dazu unten Waschmaschine und Trockner. Gedacht für Geräte von Siemens, Bosch, Neff und Gaggenau über die Integration **Home Connect**.
 
