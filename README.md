@@ -30,7 +30,7 @@ Das **Kochfeld** lässt sich über Home Connect nicht einschalten (Sicherheitssp
 
 1. HACS → Menü oben rechts → **Benutzerdefinierte Repositories**.
 2. `https://github.com/renespeaker/ha-kitchen-card` eintragen, Typ **Dashboard**.
-3. „Küchenkarte fürs Wall Panel“ herunterladen und den Browser neu laden.
+3. „ha-kitchen-card“ herunterladen und den Browser neu laden.
 
 Ohne HACS: `dist/ha-kitchen-card.js` nach `/config/www/` kopieren und unter Einstellungen → Dashboards → Ressourcen als `/local/ha-kitchen-card.js` (JavaScript-Modul) eintragen.
 
